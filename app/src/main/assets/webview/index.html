@@ -1,0 +1,635 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8"></meta>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"></meta>
+    <title>Advanced Image to Text & Text to Image Converter</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #6b8cbc;
+            --accent-color: #ff7e5f;
+            --light-color: #f5f7fa;
+            --dark-color: #2c3e50;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --error-color: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--dark-color);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: var(--secondary-color);
+            font-size: 1.2rem;
+        }
+        
+        .converter-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        
+        .converter-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .converter-section:hover {
+            transform: translateY(-5px);
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .section-title h2 {
+            color: var(--primary-color);
+            margin-left: 10px;
+        }
+        
+        .icon {
+            width: 30px;
+            height: 30px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--secondary-color);
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            background-color: rgba(107, 140, 188, 0.05);
+        }
+        
+        .upload-area.active {
+            border-color: var(--accent-color);
+            background-color: rgba(255, 126, 95, 0.05);
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+        }
+        
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-input {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+        
+        .text-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        
+        .style-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-accent {
+            background-color: var(--accent-color);
+        }
+        
+        .btn-accent:hover {
+            background-color: #ff6b4a;
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        .result-container {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: var(--light-color);
+            border-radius: 8px;
+            min-height: 150px;
+            position: relative;
+        }
+        
+        .result-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+        
+        .result-text {
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .error-message {
+            color: var(--error-color);
+            background-color: rgba(231, 76, 60, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .success-message {
+            color: var(--success-color);
+            background-color: rgba(46, 204, 113, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .action-buttons .btn {
+            flex: 1;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Advanced Image &amp; Text Converter</h1>
+            <p class="subtitle">Extract text from images or generate images from text descriptions</p>
+        </header>
+        
+        <div class="converter-container">
+            <!-- Image to Text Section -->
+            <section class="converter-section">
+                <div class="section-title">
+                    <div class="icon">1</div>
+                    <h2>Image to Text</h2>
+                </div>
+                
+                <div class="upload-area" id="imageUploadArea">
+                    <div class="upload-icon">📁</div>
+                    <p>Drag &amp; drop an image here or click to browse</p>
+                    <input accept="image/*" class="hidden" id="imageInput" type="file" />
+                </div>
+                
+                <div class="preview-container hidden" id="imagePreviewContainer">
+                    <img alt="Preview" class="preview-image" id="imagePreview" src="" />
+                </div>
+                
+                <div class="control-group">
+                    <label for="languageSelect">OCR Language</label>
+                    <select id="languageSelect">
+                        <option value="eng">English</option>
+                        <option value="spa">Spanish</option>
+                        <option value="fra">French</option>
+                        <option value="deu">German</option>
+                        <option value="ita">Italian</option>
+                        <option value="por">Portuguese</option>
+                        <option value="rus">Russian</option>
+                        <option value="chi_sim">Chinese (Simplified)</option>
+                        <option value="jpn">Japanese</option>
+                        <option value="ara">Arabic</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-full" id="extractTextBtn">
+                    Extract Text from Image
+                </button>
+                
+                <div class="result-container" id="textResultContainer">
+                    <div class="result-title">Extracted Text</div>
+                    <div class="result-text" id="textResult">
+                        Your extracted text will appear here...
+                    </div>
+                    
+                    <div class="loading hidden" id="textLoading">
+                        <div class="spinner"></div>
+                        <p>Processing image... This may take a moment.</p>
+                    </div>
+                    
+                    <div class="action-buttons hidden" id="textActionButtons">
+                        <button class="btn" id="copyTextBtn">Copy Text</button>
+                        <button class="btn btn-accent" id="clearTextBtn">Clear</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Text to Image Section -->
+            <section class="converter-section">
+                <div class="section-title">
+                    <div class="icon">2</div>
+                    <h2>Text to Image</h2>
+                </div>
+                
+                <textarea class="text-input" id="textInput" placeholder="Enter your text description here..."></textarea>
+                
+                <div class="style-controls">
+                    <div class="control-group">
+                        <label for="styleSelect">Image Style</label>
+                        <select id="styleSelect">
+                            <option value="realistic">Realistic</option>
+                            <option value="artistic">Artistic</option>
+                            <option value="cartoon">Cartoon</option>
+                            <option value="abstract">Abstract</option>
+                            <option value="minimalist">Minimalist</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="sizeSelect">Image Size</label>
+                        <select id="sizeSelect">
+                            <option value="512x512">512x512</option>
+                            <option value="768x768">768x768</option>
+                            <option value="1024x1024">1024x1024</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button class="btn btn-full" id="generateImageBtn">
+                    Generate Image from Text
+                </button>
+                
+                <div class="result-container" id="imageResultContainer">
+                    <div class="result-title">Generated Image</div>
+                    <div class="preview-container" id="imageResult">
+                        <p>Your generated image will appear here...</p>
+                    </div>
+                    
+                    <div class="loading hidden" id="imageLoading">
+                        <div class="spinner"></div>
+                        <p>Generating image... This may take a few seconds.</p>
+                    </div>
+                    
+                    <div class="action-buttons hidden" id="imageActionButtons">
+                        <button class="btn" id="downloadImageBtn">Download Image</button>
+                        <button class="btn btn-accent" id="clearImageBtn">Clear</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>Advanced Image &amp; Text Converter © 2023 | Powered by Tesseract.js</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const imageUploadArea = document.getElementById('imageUploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const languageSelect = document.getElementById('languageSelect');
+        const extractTextBtn = document.getElementById('extractTextBtn');
+        const textResult = document.getElementById('textResult');
+        const textLoading = document.getElementById('textLoading');
+        const textActionButtons = document.getElementById('textActionButtons');
+        const copyTextBtn = document.getElementById('copyTextBtn');
+        const clearTextBtn = document.getElementById('clearTextBtn');
+        
+        const textInput = document.getElementById('textInput');
+        const styleSelect = document.getElementById('styleSelect');
+        const sizeSelect = document.getElementById('sizeSelect');
+        const generateImageBtn = document.getElementById('generateImageBtn');
+        const imageResult = document.getElementById('imageResult');
+        const imageLoading = document.getElementById('imageLoading');
+        const imageActionButtons = document.getElementById('imageActionButtons');
+        const downloadImageBtn = document.getElementById('downloadImageBtn');
+        const clearImageBtn = document.getElementById('clearImageBtn');
+
+        // Utility functions
+        function showError(element, message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            element.parentNode.insertBefore(errorDiv, element.nextSibling);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+        
+        function showSuccess(element, message) {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-message';
+            successDiv.textContent = message;
+            element.parentNode.insertBefore(successDiv, element.nextSibling);
+            
+            setTimeout(() => {
+                successDiv.remove();
+            }, 3000);
+        }
+
+        // Image to Text functionality
+        imageUploadArea.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        imageUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.add('active');
+        });
+
+        imageUploadArea.addEventListener('dragleave', () => {
+            imageUploadArea.classList.remove('active');
+        });
+
+        imageUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.remove('active');
+            
+            if (e.dataTransfer.files.length) {
+                handleImageFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        function handleImageFile(file) {
+            if (!file.type.match('image.*')) {
+                showError(textResult, 'Please select a valid image file.');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreviewContainer.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        extractTextBtn.addEventListener('click', async () => {
+            if (!imagePreview.src) {
+                showError(textResult, 'Please select an image first.');
+                return;
+            }
+            
+            textLoading.classList.remove('hidden');
+            textResult.textContent = '';
+            
+            try {
+                const language = languageSelect.value;
+                const result = await Tesseract.recognize(imagePreview.src, language);
+                
+                textResult.textContent = result.data.text || 'No text detected in the image.';
+                textActionButtons.classList.remove('hidden');
+                
+                showSuccess(textResult, 'Text extracted successfully!');
+            } catch (error) {
+                console.error('OCR Error:', error);
+                showError(textResult, 'Error extracting text. Please try again.');
+            } finally {
+                textLoading.classList.add('hidden');
+            }
+        });
+
+        copyTextBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(textResult.textContent)
+                .then(() => {
+                    showSuccess(textResult, 'Text copied to clipboard!');
+                })
+                .catch(err => {
+                    showError(textResult, 'Failed to copy text.');
+                });
+        });
+
+        clearTextBtn.addEventListener('click', () => {
+            imagePreviewContainer.classList.add('hidden');
+            imagePreview.src = '';
+            textResult.textContent = 'Your extracted text will appear here...';
+            textActionButtons.classList.add('hidden');
+            imageInput.value = '';
+        });
+
+        // Text to Image functionality (simulated)
+        generateImageBtn.addEventListener('click', async () => {
+            if (!textInput.value.trim()) {
+                showError(imageResult, 'Please enter a text description.');
+                return;
+            }
+            
+            imageLoading.classList.remove('hidden');
+            imageResult.innerHTML = '';
+            
+            try {
+                // In a real implementation, this would call an AI image generation API
+                // For this demo, we'll simulate the process with a placeholder
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // Create a canvas to simulate an AI-generated image
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Set canvas size based on selection
+                const size = sizeSelect.value.split('x');
+                canvas.width = parseInt(size[0]);
+                canvas.height = parseInt(size[1]);
+                
+                // Create a gradient background
+                const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                gradient.addColorStop(0, '#4a6fa5');
+                gradient.addColorStop(1, '#ff7e5f');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Add text to the image
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('AI Generated Image', canvas.width/2, canvas.height/2 - 20);
+                
+                ctx.font = '18px Arial';
+                ctx.fillText('Based on: ' + textInput.value.substring(0, 30) + '...', canvas.width/2, canvas.height/2 + 20);
+                
+                // Add style indicator
+                ctx.font = '16px Arial';
+                ctx.fillText('Style: ' + styleSelect.options[styleSelect.selectedIndex].text, canvas.width/2, canvas.height/2 + 60);
+                
+                // Convert canvas to image
+                const generatedImage = document.createElement('img');
+                generatedImage.src = canvas.toDataURL('image/png');
+                generatedImage.className = 'preview-image';
+                generatedImage.alt = 'Generated image';
+                
+                imageResult.appendChild(generatedImage);
+                imageActionButtons.classList.remove('hidden');
+                
+                showSuccess(imageResult, 'Image generated successfully!');
+            } catch (error) {
+                console.error('Image Generation Error:', error);
+                showError(imageResult, 'Error generating image. Please try again.');
+            } finally {
+                imageLoading.classList.add('hidden');
+            }
+        });
+
+        downloadImageBtn.addEventListener('click', () => {
+            const img = imageResult.querySelector('img');
+            if (img) {
+                const link = document.createElement('a');
+                link.download = 'generated-image.png';
+                link.href = img.src;
+                link.click();
+            }
+        });
+
+        clearImageBtn.addEventListener('click', () => {
+            textInput.value = '';
+            imageResult.innerHTML = '<p>Your generated image will appear here...</p>';
+            imageActionButtons.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
